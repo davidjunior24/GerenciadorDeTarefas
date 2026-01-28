@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerenciador de Tarefas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-100 p-8">
+
+    <div class="max-w-4xl mx-auto">
+        <h1 class="text-3xl font-bold text-gray-800 mb-6">GERENCIADOR DE TAREFAS</h1>
+        <div class="flex justify-between items-center mb-6">
+            <h1 class="text-3xl font-bold text-gray-800">               </h1>
+
+            <div id="displayOfensiva"
+                class="bg-orange-100 border border-orange-200 px-4 py-2 rounded-full flex items-center shadow-sm">
+                <span class="text-2xl mr-2">🔥</span>
+                <div>
+                    <p class="text-xs text-orange-600 font-bold uppercase leading-none">Ofensiva</p>
+                    <p class="text-xl font-black text-orange-800 leading-none" id="valorOfensiva">0 Dias</p>
+                </div>
+            </div>
+        </div>
+        <div class="bg-white p-6 rounded-lg shadow-md mb-8">
+            <h2 class="text-xl font-semibold mb-4">Nova Tarefa</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <input type="text" id="nome" placeholder="Nome da tarefa" class="border p-2 rounded">
+                <input type="text" id="descricao" placeholder="Descrição" class="border p-2 rounded">
+                <button onclick="cadastrarTarefa()"
+                    class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition">
+                    Cadastrar
+                </button>
+            </div>
+        </div>
+        <h2 class="text-xl font-semibold mb-4">Tarefas do Dia</h2>
+        <div class="bg-white rounded-lg shadow-md overflow-hidden">
+
+            <table class="w-full text-left">
+                <thead class="bg-gray-200">
+                    <tr>
+                        <th class="p-4">Nome</th>
+                        <th class="p-4">Descrição</th>
+                        <th class="p-4">Status</th>
+                        <th class="p-4">Ações</th>
+                    </tr>
+                </thead>
+                <tbody id="listaTarefas">
+                </tbody>
+            </table>
+        </div>
+        <div class="bg-white p-6 rounded-lg shadow-md mt-8">
+            <h2 class="text-xl font-semibold mb-4">Consultar Histórico</h2>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Início</label>
+                    <input type="date" id="dataInicio" class="border p-2 rounded w-full">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Fim</label>
+                    <input type="date" id="dataFim" class="border p-2 rounded w-full">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Status</label>
+                    <select id="filtroStatus" class="border p-2 rounded w-full">
+                        <option value="Finalizado">Finalizado</option>
+                        <option value="Em Aberto">Em Aberto</option>
+                    </select>
+                </div>
+                <button onclick="buscarHistorico()"
+                    class="bg-purple-600 text-white px-4 py-2 rounded hover:bg-purple-700 transition">
+                    Filtrar Histórico
+                </button>
+            </div>
+
+            <div id="resultadoHistorico" class="mt-6 hidden">
+                <h3 class="font-bold mb-2">Resultados:</h3>
+                <ul id="listaHistorico" class="divide-y divide-gray-200"></ul>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const USUARIO_LOGADO_ID = 1; // Simulação: Usuário "David" logado, No futuro, quando fizermos o login real, o ID não virá "na mão", mas sim de um Token seguro que o servidor valida.
+        const API_URL = "https://localhost:7063/tarefas";
+
+        // 1. LISTAR TAREFAS (GET)
+        async function listarTarefas() {
+            try {
+                const response = await fetch(`${API_URL}/listar?usuarioId=${USUARIO_LOGADO_ID}`);
+                const tarefas = await response.json();
+                const tbody = document.getElementById('listaTarefas');
+                tbody.innerHTML = '';
+
+                tarefas.forEach(t => {
+                    tbody.innerHTML += `
+                        <tr class="border-b">
+                            <td class="p-4">${t.nome}</td>
+                            <td class="p-4">${t.descricao}</td>
+                            <td class="p-4">
+                                <span class="px-2 py-1 rounded text-sm ${t.status === 'Finalizado' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}">
+                                    ${t.status}
+                                </span>
+                            </td>
+                            <td class="p-4 space-x-2">
+                                ${t.status !== 'Finalizado' ?
+                            `<button onclick="concluirTarefa(${t.id})" class="text-green-600 font-bold">Concluir</button>` : ''}
+                                <button onclick="removerTarefa(${t.id})" class="text-red-600">Excluir</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            } catch (error) {
+                console.error("Erro ao listar:", error);
+            }
+        }
+
+        // 2. CADASTRAR TAREFA (POST)
+        async function cadastrarTarefa() {
+            const nome = document.getElementById('nome').value;
+            const descricao = document.getElementById('descricao').value;
+
+            const dto = {
+                nome,
+                descricao,
+                usuarioId: USUARIO_LOGADO_ID // <--- Importante!
+            };
+
+            await fetch(`${API_URL}/cadastrar`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(dto)
+            });
+
+            document.getElementById('nome').value = '';
+            document.getElementById('descricao').value = '';
+            listarTarefas();
+        }
+
+        async function atualizarOfensiva() {
+            try {
+                const response = await fetch(`${API_URL}/ofensiva?id=${USUARIO_LOGADO_ID}`);
+                const dias = await response.json();
+
+                const textoOfensiva = document.getElementById('valorOfensiva');
+                textoOfensiva.innerText = `${dias} ${dias === 1 ? 'Dia' : 'Dias'}`;
+
+                // Efeito visual: se for 0, fica cinza. Se for > 0, fica laranja.
+                const badge = document.getElementById('displayOfensiva');
+                if (dias === 0) {
+                    badge.classList.add('grayscale');
+                    badge.style.opacity = "0.7";
+                } else {
+                    badge.classList.remove('grayscale');
+                    badge.style.opacity = "1";
+                }
+            } catch (error) {
+                console.error("Erro ao buscar ofensiva:", error);
+            }
+        }
+
+        // 3. CONCLUIR TAREFA (PUT)
+        // --- ATUALIZAR CONCLUIR TAREFA PARA RECARREGAR A OFENSIVA ---
+        async function concluirTarefa(id) {
+            await fetch(`${API_URL}/concluir?id=${id}`, { method: 'PUT' });
+            listarTarefas();
+            atualizarOfensiva(); // <--- Chama a atualização aqui!
+        }
+
+        // 4. REMOVER TAREFA (GET - Conforme sua rota atual)
+        async function removerTarefa(id) {
+            if (confirm("Deseja realmente excluir?")) {
+                await fetch(`${API_URL}/remover?id=${id}`);
+                listarTarefas();
+            }
+        }
+        // 5. BUSCAR TAREFA
+        async function buscarHistorico() {
+            const inicio = document.getElementById('dataInicio').value;
+            const fim = document.getElementById('dataFim').value;
+            const status = document.getElementById('filtroStatus').value;
+
+            if (!inicio || !fim) {
+                alert("Por favor, selecione as datas de início e fim.");
+                return;
+            }
+
+            try {
+                // Monta a URL: tarefas/historico?inicio=YYYY-MM-DD&fim=YYYY-MM-DD&status=Finalizado
+                const url = `${API_URL}/historico?inicio=${inicio}&fim=${fim}&status=${status}`;
+                const response = await fetch(url);
+                const tarefas = await response.json();
+
+                const container = document.getElementById('resultadoHistorico');
+                const lista = document.getElementById('listaHistorico');
+
+                container.classList.remove('hidden');
+                lista.innerHTML = '';
+
+                if (tarefas.length === 0) {
+                    lista.innerHTML = '<li class="py-2 text-gray-500">Nenhuma tarefa encontrada para este período.</li>';
+                    return;
+                }
+
+                tarefas.forEach(t => {
+                    lista.innerHTML += `
+                <li class="py-2 flex justify-between">
+                    <span><strong>${t.nome}</strong> - ${t.descricao}</span>
+                    <span class="text-sm text-gray-500">Início: ${new Date(t.data_inicio).toLocaleDateString()}</span>
+                </li>
+            `;
+                });
+            } catch (error) {
+                console.error("Erro ao buscar histórico:", error);
+                alert("Erro ao buscar histórico. Verifique o console.");
+            }
+        }
+
+        // Iniciar carregando a lista
+        listarTarefas();
+    </script>
+</body>
+
+</html>

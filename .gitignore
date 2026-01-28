@@ -1,0 +1,13 @@
+# Pastas de Compilação (Arquivos gerados pelo Windows que mudam toda hora)
+[Bb]in/
+[Oo]bj/
+
+# Configurações do Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Pastas de pacotes do NuGet
+packages/
