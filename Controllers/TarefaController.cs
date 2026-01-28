@@ -41,6 +41,7 @@ namespace GerenciadorDeTarefas.Controllers
         public IActionResult ViewOfensiva(int id)
         {
             int ofensiva = _context.GetOfensiva(id);
+            _context.SaveChanges();
             return Ok(ofensiva);
         }
 

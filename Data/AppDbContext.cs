@@ -52,19 +52,32 @@ namespace GerenciadorDeTarefas.Data
         public int GetOfensiva(int id)
         {
             var usuario = GetUsuario(id);
-            DateTime now = DateTime.Now.Date.AddDays(-1); //pegando a data anterior
-            Tarefa tarefa;
-            foreach (Tarefa taf in Tarefas)
+            if (usuario == null) return 0;
+
+            DateTime ontem = DateTime.Now.Date.AddDays(-1);
+
+            // Verifica se EXISTE ao menos uma tarefa finalizada ontem para ESTE usuário
+            bool fezTarefaOntem = Tarefas.Any(t =>
+                t.UsuarioId == id &&
+                t.Status == "Finalizado" &&
+                t.Data_fim.Date == ontem);
+
+            if (fezTarefaOntem)
             {
-                if(taf.Data_fim.Date == now && taf.Status == "Finalizado")
-                {
-                    return usuario.Ofensiva;
-                }
+                return usuario.Ofensiva;
             }
 
+            // Se não fez ontem, mas a última conclusão foi HOJE, mantém a ofensiva
+            if (usuario.UltimaDataConclusao.Date == DateTime.Now.Date)
+            {
+                return usuario.Ofensiva;
+            }
+
+            // Caso contrário, a ofensiva expirou
             usuario.Ofensiva = 0;
             Usuarios.Update(usuario);
-            return usuario.Ofensiva;
+            this.SaveChanges();
+            return 0;
         }
 
         public Usuario GetUsuario(int id)
