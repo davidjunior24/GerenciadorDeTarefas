@@ -13,7 +13,7 @@
     <div class="max-w-4xl mx-auto">
         <h1 class="text-3xl font-bold text-gray-800 mb-6">GERENCIADOR DE TAREFAS</h1>
         <div class="flex justify-between items-center mb-6">
-            <h1 class="text-3xl font-bold text-gray-800">               </h1>
+            <h1 class="text-3xl font-bold text-gray-800"> </h1>
 
             <div id="displayOfensiva"
                 class="bg-orange-100 border border-orange-200 px-4 py-2 rounded-full flex items-center shadow-sm">
@@ -173,7 +173,7 @@
         // 4. REMOVER TAREFA (GET - Conforme sua rota atual)
         async function removerTarefa(id) {
             if (confirm("Deseja realmente excluir?")) {
-                await fetch(`${API_URL}/remover?id=${id}`);
+                await fetch(`${API_URL}/remover?id=${id}`, { method: 'DELETE' });
                 listarTarefas();
             }
         }
@@ -182,6 +182,7 @@
             const inicio = document.getElementById('dataInicio').value;
             const fim = document.getElementById('dataFim').value;
             const status = document.getElementById('filtroStatus').value;
+            const usuario = USUARIO_LOGADO_ID;
 
             if (!inicio || !fim) {
                 alert("Por favor, selecione as datas de início e fim.");
@@ -190,7 +191,9 @@
 
             try {
                 // Monta a URL: tarefas/historico?inicio=YYYY-MM-DD&fim=YYYY-MM-DD&status=Finalizado
-                const url = `${API_URL}/historico?inicio=${inicio}&fim=${fim}&status=${status}`;
+                // Altere 'usuario=' para 'id='
+                // Adicione o prefixo 'tarefas' se ele não estiver na sua variável API_URL
+                const url = `${API_URL}/historico?inicio=${inicio}&fim=${fim}&status=${status}&id=${usuario}`;
                 const response = await fetch(url);
                 const tarefas = await response.json();
 
@@ -221,6 +224,7 @@
 
         // Iniciar carregando a lista
         listarTarefas();
+        atualizarOfensiva();
     </script>
 </body>
 
