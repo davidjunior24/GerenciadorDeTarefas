@@ -1,4 +1,4 @@
-﻿namespace GerenciadorDeTarefas.Dtos
+﻿namespace GerenciadorDeTarefas.Application.DTOs
 {
     public class CadastrarTarefaDto
     {

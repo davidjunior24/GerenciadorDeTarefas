@@ -1,8 +1,14 @@
-using GerenciadorDeTarefas.Data;
+using GerenciadorDeTarefas.Application.Interfaces;
+using GerenciadorDeTarefas.Application.Repositories;
+using GerenciadorDeTarefas.Application.Services;
+using GerenciadorDeTarefas.Infraestrutura;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
-
+builder.Services.AddScoped<ITarefaService, TarefaService>();
+builder.Services.AddScoped<ITarefaRepository, TarefaRepository>();
+builder.Services.AddScoped<IOfensivaService, OfensivaService>();
+builder.Services.AddScoped<IOfensivaRepository, OfensivaRepository>();
 // Add services to the container.
 
 builder.Services.AddControllers();
